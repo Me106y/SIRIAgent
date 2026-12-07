@@ -208,10 +208,12 @@ export interface Skill {
 
 export interface PlanTask {
   operation: string;
+  engine_operation?: string;
   supports_auto_expand?: boolean;
   label: string;
   required: string[];
   advanced: string[];
+  defaults?: Record<string, number | boolean | null>;
   description: string;
 }
 
@@ -319,8 +321,11 @@ export interface PlanCandidateReview {
 export interface PlanResult {
   status: string;
   operation: string;
+  task?: string;
+  task_label?: string;
   feasible?: boolean;
   optimality?: string;
+  selection?: Record<string, unknown>;
   summary_cards?: PlanSummaryCards;
   targets?: {
     temporal_coverage_pct?: number | null;
@@ -448,12 +453,20 @@ export interface PlanHistory {
 }
 
 export interface PlanCreateBody {
-  operation: "revisit";
+  operation: string;
   aoi_code?: string | null;
   aoi_wkt?: string | null;
   start_utc?: string;
-  revisit_hours: number;
+  revisit_hours?: number;
   window_hours?: number;
+  hours?: number;
+  area_target_pct?: number;
+  fallback_area_target_pct?: number;
+  auto_expand?: boolean;
+  mrt_target_minutes?: number;
+  n_budget?: number;
+  mrt_area_quantile_pct?: number;
+  exact_budget?: boolean;
   sensor_types?: string[];
   max_resolution_m?: number;
   cloud_filter?: boolean;
