@@ -41,6 +41,7 @@
 | task4 只选一颗、没有 MRT、标题是达标面积 | `n_budget` 被当成最多 N + 复用 task1/task3 KPI | [E18](#e18-task4-报告只选一颗没有-mrt标题却是达标面积) |
 | `rs-service: command not found`、`uv: command not found` | 不在 PATH | [E9](#e9-command-not-found) |
 | `530`、`1033`、`502`、`503` | 隧道 / 本机服务 | [E10](#e10-隧道与网关错误) |
+| 区域重访报告列到 7 次重访、没有候选说明 | 次数档位未按 W/T 封顶 / 候选节 PR 未合并 | [E21](#e21-区域重访报告列出超过-wt-的重访档位且没有候选与排除) |
 
 ## E1. 连接中断：Error in input stream
 
@@ -586,6 +587,40 @@ grep -o '达标面积（最长重访 ≤ [^）]*）' reports/imaging-plan/latest
 **修复** 服务优先读取 PATH 中可执行的原生 CBC，未配置时使用 PuLP 内置版本。启动失败保留贪心方案并标记 `feasible_heuristic`。修改服务环境后重启 RS-Service 的 API 和 MCP 单元。
 **回归** 在 RS-Service 运行 `uv run pytest tests/test_revisit_distribution.py`，并核对报告中的求解说明。
 **注意** 贪心方案没有证明卫星数最少。求解器启动失败和达到时限要分开排查。
+
+## E21. 区域重访报告列出超过 W/T 的重访档位且没有候选与排除
+
+**现象**（2026-12-20，杭州 `5dc81f284493`，144h / T=48h）：报告首屏有“48 h 内可重访 86.9%”“至少覆盖一次 100.0%”，次数分布列到“至少重访 7 次”；报告只有四节，找不到“为什么没用其他卫星”。
+
+**确认**
+
+```bash
+jq '.window.used_horizon_h, .targets.revisit_hours, .summary_cards.coverage_by_visit_pct' reports/imaging-plan/revisit/<run_id>/plan.json
+grep -o '至少重访 [0-9]* 次' reports/imaging-plan/revisit/<run_id>/report.html | tail -1
+grep -c '候选与排除' reports/imaging-plan/revisit/<run_id>/report.html
+```
+
+**真正原因**（两层）
+
+1. `revisit.coverage()` 的档位长度取实际访问最高次数，没有按评估窗口 W 与重访间隔 T 封顶，所以 144h/48h 也能列出 7 次重访；首屏继续沿用 Q9 之前的两项面积 KPI。
+2. `candidate_review` 与报告第 04 节一直停在未合并的 PR 分支，`revisit` 报告实际只有四节；需求和前端文案却已写成“第 05 节”。前端也仍按实际次数把 7 档全部画出。
+
+**修复**
+
+- `max_revisits(W,T)=floor(W/T)`；`coverage()` 的档位最多到 `floor(W/T)` 次重访，超出最高档的次数并入最高档，不改变可重访面积与选星结果。
+- 报告与结果卡删除“T 内可重访”“至少覆盖一次”两项 KPI，只保留次数分布（首行仍为至少覆盖 1 次）。
+- 合并候选评审后补第 04 节「候选与排除」，逐颗给出主原因并闭环 `目录星数 = 入选 + 备选 + 未采用`；顺序为卫星构成 / 访问覆盖 / 推荐计划 / 候选与排除 / 口径与精度。改后需重启 `rs-service-api` 与 `rs-service-mcp` 并重新求解。
+
+**回归**
+
+```bash
+jq '.summary_cards.coverage_by_visit_pct | length' reports/imaging-plan/revisit/<新run>/plan.json  # 144h/48h 期望 4（覆盖 1 次 + 最多 3 次重访）
+grep -o '至少重访 [0-9]* 次' reports/imaging-plan/revisit/<新run>/report.html | tail -1  # 期望“至少重访 3 次”
+grep -c '48 h 内可重访\|至少覆盖一次' reports/imaging-plan/revisit/<新run>/report.html  # 期望 0
+jq '.candidate_review.summary | .selected + .candidate + .excluded == input.catalog_total' reports/imaging-plan/revisit/<新run>/plan.json
+```
+
+**注意**：历史报告不重写，不要再拿 `5dc81f284493` 的 7 档当回归基线；次数封顶只影响展示档位，不要改可重访面积、选星或历史 KPI。报告节号是第 04 节，前端文案不要写回第 05 节。
 
 ## 新增条目模板
 
