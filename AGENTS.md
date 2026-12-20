@@ -72,17 +72,17 @@ git log --oneline -10
 
 ### 成图规划口径
 
-- v2.0.0 只有一个场景 `revisit`：给定区域 + 重访时间 T（整数 48–168h，默认 48），求最少卫星；面积目标固定 100%。旧 task1~task5 的 API/UI 入口已移除，旧报告目录保留可读。
+- 区域重访以需求 §11 Q9 为准。T 为 48–168 h 整数，默认 48 h。保留旧报告。
 - 评估窗口默认 `W = min(3T, 336h)`；用户可用 `window_hours`（48–336）覆盖，此时 `window.window_rule="user"`。未覆盖且 T>112h 时达到 336h 上限（14 天），结果标 `window.capped_by_horizon=true`。禁止自动扩窗。
-- 达标 = 每个 5km 网格代表点的最长重访间隔（**含夜间与窗口首尾空档**）≤ T；100% 指全部网格代表点，不四舍五入。`targets.temporal_coverage_pct` 必须为 `null`，`targets.area_pct` 固定 100，`targets.revisit_hours` 是 T。
-- 不可行时禁止返回“0 颗星、0%”：必须再跑限时贪心，返回最佳努力 + `summary_cards.ceiling_area_pct`（全目录上限），并给 `suggestion`（放宽到 ≤1km 的实测建议，不自动切换）。`optimality` 只能是 `proven_optimal|time_limited|infeasible_heuristic`。
+- 最长空档含夜间及窗口首尾。网格按裁剪面积加权，次数按独立访问统计。
+- 部分覆盖正常展示，不要求放宽分辨率。
 - AOI 只允许市/区县/自定义 ≤20,000 km²；省级 AOI 返回 `aoi_too_large`。载荷只开光学，`max_resolution_m` 只接受 1/2/5/10；高光谱留在星历，不参与 revisit。
 - 云量默认**不过滤**；开启时逐网格剔除 >70% 访问，并在 assumptions 说明。成像门限：非 SAR 仰角 ≥10°，光学地面太阳高度 ≥10°。
 - 选星限时：贪心 ≤60s（`greedy_time_limit_s`）+ ILP ≤30s；超时返回最佳努力并标 `time_limited`。机会计算按卫星并行，结果按 `sat_index` 确定性归并，golden 测试不得漂移。
 - 进度：`GET /plans/{id}` 必须带 `progress={stage,label,current,total,pct,elapsed_s}`；前端显示阶段、逐星 `N/总数`、已用时间，**不做 ETA**；job_id 存 localStorage，重开抽屉恢复，404 提示任务失效。
-- 报告：首屏 KPI 只保留两项 = 最少卫星数 / 达标面积（最长重访 ≤ T · 目标 100%）；不再出现全目录上限、评估窗口、时间覆盖率、面积加权 MRT。第 05 节「候选与排除」例外：允许在该节内出现目录计数与逐颗原因；判定与字段只认 `docs/PHASE2-REQUIREMENTS.md` §11 Q8 与 `../RS-Service/docs/api.md`，不得把计数搬回首屏。不可行时标题写“未达标，最好方案覆盖 X%”。访问按并集分组，每次访问 100%。正文 17px、辅助 ≥13px。
-- 数据闸门：≤10m 光学补到 203 颗后，**杭州 144h / 48h / 100% 必须实测可行**（`scripts/revisit_gate.py`），才允许在 UI 承诺 100%。不过闸门就停止扩容，按 `suggestion` 发布并需产品负责人签字；不许为了凑 100% 塞近似参数或无限补星。
-- 每次改 revisit 口径或报告，必须用修改后的代码实际跑一份杭州报告并核对：达标面积与 `targets.revisit_hours` 一致、未达标时不出现“0 颗星”、报告无旧 task KPI；只跑单测不算验收。
+- 首屏与次数分布见 §11 Q9，候选原因见 Q8。正文 17px、辅助 ≥13px。
+- 不承诺全覆盖，不为提高比例填入近似参数。
+- 每次改 revisit 或报告都要跑杭州报告，核对时间、双指标、累计次数及旧 KPI。
 
 ### 交互与安全
 

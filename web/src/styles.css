@@ -4180,3 +4180,47 @@ button {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+.revisit-coverage {
+  min-width: 0;
+  margin: 12px 0;
+}
+
+.revisit-coverage .plan-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+.revisit-coverage .plan-stats span,
+.revisit-coverage .plan-note {
+  font-size: 13px;
+}
+
+.revisit-coverage h4 {
+  margin: 18px 0 6px;
+}
+
+.revisit-row {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr) 5.5em;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+  font-size: 14px;
+}
+
+.revisit-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.revisit-track,
+.revisit-track span {
+  display: block;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--line);
+}
+
+.revisit-track span {
+  background: #48c7d9;
+}
