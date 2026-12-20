@@ -14,7 +14,7 @@ export function RevisitCoverage({ coverage_by_visit_pct: levels }: Props) {
     <section className="revisit-coverage" aria-label="重访次数分布">
       <h4>重访次数分布</h4>
       <p className="plan-note">首次覆盖后，每次独立访问计一次重访。各档包含更高次数的面积，不能相加；次数按评估窗口 ÷ 重访间隔向下取整封顶，超出部分并入最高档。</p>
-      {levels?.length ? levels.map((pct, index) => (
+      {levels?.length ? levels.map((pct, index) => index === 1 ? null : (
         <div className="revisit-row" key={index}>
           <span>{index ? `至少重访 ${index} 次` : "至少覆盖 1 次"}</span>
           <span className="revisit-track" aria-hidden="true"><span style={{ width: pct + "%" }} /></span>
