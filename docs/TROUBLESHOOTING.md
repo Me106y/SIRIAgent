@@ -578,6 +578,15 @@ grep -o '达标面积（最长重访 ≤ [^）]*）' reports/imaging-plan/latest
 **注意**：不要为了把 0.0% 变好看去调低面积目标，也不要套 task1/3 的“面积口径”改 task2；
 目标等于窗口长度（如 72 h）会退化成“0 颗星也 100%”，同样不能当默认。
 
+## E20. 区域重访提示整数求解器不可用
+
+**现象** 2026-12-20 在 Apple Silicon 本地杭州验收时，CBC 进程无法启动。前端说明采用贪心方案。
+**确认** 在 RS-Service 执行 `uname -m` 和 `file "$(.venv/bin/python -c 'import pulp; print(pulp.PULP_CBC_CMD().path)')"`，并检查 `cbc -stop`。
+**真正原因** PuLP 自带的 CBC 可能只有 x86_64 版本。文件有执行权限也可能无法在当前 CPU 上运行。
+**修复** 服务优先读取 PATH 中可执行的原生 CBC，未配置时使用 PuLP 内置版本。启动失败保留贪心方案并标记 `feasible_heuristic`。修改服务环境后重启 RS-Service 的 API 和 MCP 单元。
+**回归** 在 RS-Service 运行 `uv run pytest tests/test_revisit_distribution.py`，并核对报告中的求解说明。
+**注意** 贪心方案没有证明卫星数最少。求解器启动失败和达到时限要分开排查。
+
 ## 新增条目模板
 
 ```markdown

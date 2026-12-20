@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { RevisitCoverage } from "../components/RevisitCoverage";
 import { api } from "../api";
 import { fileUrl } from "../lib/fileLinks";
 import type { PurchaseRecord } from "../types";
@@ -111,6 +112,7 @@ export function PurchasePage({ purchaseId }: { purchaseId: string }) {
                 <span>选中卫星</span>
                 <b>{summary.sat_count ?? "—"}</b>
               </div>
+              {summary.operation !== "revisit" && (
               <div>
                 <span>达标面积</span>
                 <b>
@@ -119,6 +121,7 @@ export function PurchasePage({ purchaseId }: { purchaseId: string }) {
                     : "—"}
                 </b>
               </div>
+              )}
               <div>
                 <span>数据目录</span>
                 <b>{record.workspace_dir}</b>
@@ -129,6 +132,9 @@ export function PurchasePage({ purchaseId }: { purchaseId: string }) {
               </div>
             </div>
 
+            {summary.operation === "revisit" && (
+              <RevisitCoverage {...summary} hours={summary.revisit_hours} />
+            )}
             <div className="purchase-actions">
               <a className="purchase-primary" href="#images">
                 查看遥感图像
