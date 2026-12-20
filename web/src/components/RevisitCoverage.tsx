@@ -1,7 +1,4 @@
 interface Props {
-  hours?: number | null;
-  qualified_area_pct?: number | null;
-  covered_area_pct?: number | null;
   coverage_by_visit_pct?: number[] | null;
 }
 
@@ -12,22 +9,11 @@ export function percent(value?: number | null) {
   return value.toFixed(1) + "%";
 }
 
-export function RevisitCoverage({ hours, qualified_area_pct, covered_area_pct, coverage_by_visit_pct: levels }: Props) {
+export function RevisitCoverage({ coverage_by_visit_pct: levels }: Props) {
   return (
-    <section className="revisit-coverage" aria-label="区域覆盖估算">
-      <div className="plan-stats">
-        <div>
-          <span>{hours ? hours + " 小时内可重访" : "可重访面积"}</span>
-          <strong>{percent(qualified_area_pct)}</strong>
-        </div>
-        <div>
-          <span>至少覆盖一次</span>
-          <strong>{percent(covered_area_pct)}</strong>
-        </div>
-      </div>
-      <p className="plan-note">两项均按全区面积估算。可重访区域至少有一次有效覆盖，最长空档含夜间和窗口首尾。</p>
+    <section className="revisit-coverage" aria-label="重访次数分布">
       <h4>重访次数分布</h4>
-      <p className="plan-note">首次覆盖后，每次独立访问计一次重访。各档包含更高次数的面积，不能相加。次数统计不限间隔。</p>
+      <p className="plan-note">首次覆盖后，每次独立访问计一次重访。各档包含更高次数的面积，不能相加；次数按评估窗口 ÷ 重访间隔向下取整封顶，超出部分并入最高档。</p>
       {levels?.length ? levels.map((pct, index) => (
         <div className="revisit-row" key={index}>
           <span>{index ? `至少重访 ${index} 次` : "至少覆盖 1 次"}</span>

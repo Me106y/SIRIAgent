@@ -741,7 +741,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
         {value.optimality === "feasible_heuristic" && (
           <p className="plan-note">整数求解器不可用，已采用贪心选星方案，卫星数量可能还能减少。</p>
         )}
-        <RevisitCoverage {...cards} hours={value.targets?.revisit_hours ?? value.window?.revisit_hours ?? revisitHours} />
+        <RevisitCoverage coverage_by_visit_pct={cards.coverage_by_visit_pct} />
         {value.accuracy_note && <p className="plan-note">{value.accuracy_note}</p>}
         {value.window?.capped_by_horizon ? (
           <p className="plan-note">
@@ -780,7 +780,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
             候选与排除：目录 {value.candidate_review.catalog_total ?? "—"} 颗，入选{" "}
             {value.candidate_review.summary.selected ?? 0}、备选{" "}
             {value.candidate_review.summary.candidate ?? 0}、未采用{" "}
-            {value.candidate_review.summary.excluded ?? 0}；逐颗原因见报告第 05 节。
+            {value.candidate_review.summary.excluded ?? 0}；逐颗原因见报告第 04 节。
           </p>
         ) : null}
 
