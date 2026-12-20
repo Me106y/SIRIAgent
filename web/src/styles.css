@@ -4186,11 +4186,6 @@ button {
   margin: 12px 0;
 }
 
-.revisit-coverage .plan-stats {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-}
-
-.revisit-coverage .plan-stats span,
 .revisit-coverage .plan-note {
   font-size: 13px;
 }

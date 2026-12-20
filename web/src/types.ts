@@ -306,7 +306,7 @@ export interface PlanCandidateReview {
     excluded?: number;
     groups?: Array<{ code: string; label: string; count: number }>;
   };
-  targets?: { area_pct?: number; qualified_area_pct?: number; total_cells?: number; target_cells?: number };
+  targets?: { area_pct?: number; qualified_area_pct?: number; total_cells?: number };
   ties?: { greedy_only?: string[]; ilp_only?: string[]; shared_count?: number };
   cloud?: {
     filtered?: boolean;

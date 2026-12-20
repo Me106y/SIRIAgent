@@ -80,9 +80,9 @@ git log --oneline -10
 - 云量默认**不过滤**；开启时逐网格剔除 >70% 访问，并在 assumptions 说明。成像门限：非 SAR 仰角 ≥10°，光学地面太阳高度 ≥10°。
 - 选星限时：贪心 ≤60s（`greedy_time_limit_s`）+ ILP ≤30s；超时返回最佳努力并标 `time_limited`。机会计算按卫星并行，结果按 `sat_index` 确定性归并，golden 测试不得漂移。
 - 进度：`GET /plans/{id}` 必须带 `progress={stage,label,current,total,pct,elapsed_s}`；前端显示阶段、逐星 `N/总数`、已用时间，**不做 ETA**；job_id 存 localStorage，重开抽屉恢复，404 提示任务失效。
-- 首屏与次数分布见 §11 Q9，候选原因见 Q8。正文 17px、辅助 ≥13px。
+- 次数分布（按 W/T 封顶）见 §11 Q9，候选原因见 Q8。正文 17px、辅助 ≥13px。
 - 不承诺全覆盖，不为提高比例填入近似参数。
-- 每次改 revisit 或报告都要跑杭州报告，核对时间、双指标、累计次数及旧 KPI。
+- 每次改 revisit 或报告都要跑杭州报告，核对时间、次数分布封顶与第 04 节候选原因，并确认报告不再展示两项旧 KPI。
 
 ### 交互与安全
 

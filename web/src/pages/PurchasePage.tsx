@@ -133,7 +133,7 @@ export function PurchasePage({ purchaseId }: { purchaseId: string }) {
             </div>
 
             {summary.operation === "revisit" && (
-              <RevisitCoverage {...summary} hours={summary.revisit_hours} />
+              <RevisitCoverage coverage_by_visit_pct={summary.coverage_by_visit_pct} />
             )}
             <div className="purchase-actions">
               <a className="purchase-primary" href="#images">
