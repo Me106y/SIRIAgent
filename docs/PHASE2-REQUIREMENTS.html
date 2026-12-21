@@ -3671,9 +3671,21 @@ M5 联调上线（约 0.5 周）
 <td>2026-11-10</td>
 </tr>
 <tr>
+<td>Q9</td>
+<td>区域重访实际覆盖</td>
+<td>区域重访不设全区达标线。优先最大化最长空档 ≤ T 且有访问的面积，同面积尽量少选星。按全区裁剪面积只显示重访次数分布（累计各档占比，估算），不再显示“T 内可重访”和“至少覆盖一次”两项 KPI；分布首行仍为至少覆盖 1 次，不单列“至少重访 1 次”，从“至少重访 2 次”起逐档展示。每格合并重叠或相接时段，首次后才计重访；次数档位按评估窗口 W 与重访间隔 T 封顶为 ⌊W/T⌋ 次，超出部分并入最高档。替代 Q8 中的全覆盖要求，选中星数另列，历史报告不改。</td>
+<td>2026-12-20</td>
+</tr>
+<tr>
+<td>Q10</td>
+<td>恢复成图六任务入口</td>
+<td>卫星成图恢复任务选择步骤，共六个任务：<code>task1</code> 区域重访（沿用 Q9 口径，不设全区达标线）；<code>task2</code> 最少星达到覆盖率、<code>task3</code> 最少星达到重访、<code>task4</code> 给定星数最大化覆盖面积、<code>task5</code> 给定星数最小化面积分位 MRT、<code>task6</code> 给定星数最小化 ART，沿用历史五任务口径。对外编号 <code>task1</code>..<code>task6</code>，引擎内部复用 <code>revisit</code>/<code>task1</code>..<code>task5</code>；每个任务只显示自己需要的参数，报告与历史列表使用对外编号；旧 <code>operation=revisit</code> 仍兼容并归一为 <code>task1</code>，旧报告可读。</td>
+<td>2026-12-21</td>
+</tr>
+<tr>
 <td>Q8</td>
 <td>报告说明"为什么不用其他卫星"</td>
-<td><code>revisit</code> 报告新增第 05 节「候选与排除」：目录每颗星一条主原因（数据不可用 / 零覆盖 4 子码 / 仰角不足 / 仅夜间过境 / 云量剔除 / 冗余 / 等价解 / 备选）+ 可核对依据；三档结论 <code>入选·备选·未采用</code>，闭环 <code>目录星数 = 入选 + 备选 + 未采用</code>。备选用覆盖并集重算（替换某颗入选星后仍 100%），<strong>不逐星重跑 ILP、不改求解结果</strong>；解释段不设常规预算、300 s 防呆降级。云量三态（剔除 / 保留 / 无数据）逐星计数，默认开关仍为关。首屏 KPI 仍只两项，目录计数只允许出现在 05 节内</td>
+<td><code>revisit</code> 报告新增第 04 节「候选与排除」：目录每颗星一条主原因（数据不可用 / 零覆盖 4 子码 / 仰角不足 / 仅夜间过境 / 云量剔除 / 冗余 / 等价解 / 备选）+ 可核对依据；三档结论 <code>入选·备选·未采用</code>，闭环 <code>目录星数 = 入选 + 备选 + 未采用</code>。备选用覆盖并集重算（替换某颗入选星后仍达到推荐方案的可重访面积），<strong>不逐星重跑 ILP、不改求解结果</strong>；解释段不设常规预算、300 s 防呆降级。云量三态（剔除 / 保留 / 无数据）逐星计数，默认开关仍为关。报告首屏不再展示可重访与至少覆盖一次 KPI（见 Q9），目录计数只允许出现在 04 节内</td>
 <td>2026-11-26</td>
 </tr>
 </tbody>
@@ -3740,9 +3752,24 @@ M5 联调上线（约 0.5 周）
 </thead>
 <tbody>
 <tr>
+<td>2026-12-21</td>
+<td>v3.27</td>
+<td>卫星成图恢复六个任务选择：<code>task1</code> 区域重访（Q9 口径）+ <code>task2</code>..<code>task6</code> 历史五任务；对外编号 <code>task1</code>..<code>task6</code>，引擎复用 <code>revisit</code>/<code>task1</code>..<code>task5</code>。</td>
+</tr>
+<tr>
+<td>2026-12-20</td>
+<td>v3.26</td>
+<td>区域重访报告与结果页删除“T 内可重访”“至少覆盖一次”两项 KPI，只保留重访次数分布（不单列“至少重访 1 次”，从“至少重访 2 次”起展示）；次数档位按 W/T 向下取整封顶，超出并入最高档；报告第 04 节候选与排除按 Q8 落地。</td>
+</tr>
+<tr>
+<td>2026-12-20</td>
+<td>v3.25</td>
+<td>区域重访不设全区达标线。优先最大化最长空档 ≤ T 且有访问的面积，同面积尽量少选星。按全区裁剪面积显示可重访、至少一次覆盖及累计各档重访占比（估算）。每格合并重叠或相接时段，首次后才计重访，档位不封顶。</td>
+</tr>
+<tr>
 <td>2026-11-26</td>
 <td>v3.24</td>
-<td><code>revisit</code> 报告新增第 05 节「候选与排除」：目录每颗星一条主原因与可核对依据，三档结论 <code>入选·备选·未采用</code>，闭环对账；<code>plan.json</code> 新增 <code>candidate_review</code>（<code>summary/rows/ties/cloud/method_notes</code>）。云量补 <code>past_days/forecast_days</code>（过去时段也能取数），过滤结果改为逐星三态计数（剔除/保留/无数据）并写进 <code>cloud.per_sat</code>；默认开关仍为关。备选判定用覆盖并集重算，不重跑 ILP；解释段 300 s 防呆，失败只降级不改方案。报告首屏 KPI 不变</td>
+<td><code>revisit</code> 报告新增第 04 节「候选与排除」：目录每颗星一条主原因与可核对依据，三档结论 <code>入选·备选·未采用</code>，闭环对账；<code>plan.json</code> 新增 <code>candidate_review</code>（<code>summary/rows/ties/cloud/method_notes</code>）。云量补 <code>past_days/forecast_days</code>（过去时段也能取数），过滤结果改为逐星三态计数（剔除/保留/无数据）并写进 <code>cloud.per_sat</code>；默认开关仍为关。备选判定用覆盖并集重算，不重跑 ILP；解释段 300 s 防呆，失败只降级不改方案。报告首屏 KPI 不变</td>
 </tr>
 <tr>
 <td>2026-11-16</td>

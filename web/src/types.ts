@@ -243,7 +243,7 @@ export interface PlanOptions {
     default_hours: number;
     window_cap_hours: number;
     window_rule: string;
-    area_target_pct: number;
+    area_target_pct: number | null;
     cloud_filter_default: boolean;
   };
   aoi: PlanAoi[];
@@ -269,12 +269,14 @@ export interface PlanSummaryCards {
   satellite_count?: number;
   qualified_area_pct?: number;
   covered_area_pct?: number;
+  coverage_by_visit_pct?: number[];
+  estimate?: boolean;
   city_mean_temporal_coverage_pct?: number;
   city_mean_observable_duration_minutes?: number;
   area_weighted_mrt_minutes?: number;
   area_weighted_art_minutes?: number;
   ceiling_area_pct?: number | null;
-  [key: string]: number | undefined | null;
+  [key: string]: number | number[] | boolean | undefined | null;
 }
 
 export interface PlanSat {
@@ -306,7 +308,7 @@ export interface PlanCandidateReview {
     excluded?: number;
     groups?: Array<{ code: string; label: string; count: number }>;
   };
-  targets?: { area_pct?: number; qualified_area_pct?: number; total_cells?: number; target_cells?: number };
+  targets?: { area_pct?: number; qualified_area_pct?: number; total_cells?: number };
   ties?: { greedy_only?: string[]; ilp_only?: string[]; shared_count?: number };
   cloud?: {
     filtered?: boolean;
@@ -319,6 +321,7 @@ export interface PlanCandidateReview {
 }
 
 export interface PlanResult {
+  accuracy_note?: string;
   status: string;
   operation: string;
   task?: string;
@@ -510,6 +513,9 @@ export interface FixedPairFile {
 }
 
 export interface PurchaseSummary {
+  covered_area_pct?: number | null;
+  coverage_by_visit_pct?: number[] | null;
+  revisit_hours?: number | null;
   city?: string | null;
   window_start?: string | null;
   window_end?: string | null;

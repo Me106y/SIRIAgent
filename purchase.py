@@ -97,6 +97,9 @@ def _plan_summary(run_id: str) -> dict[str, Any]:
         "window_end": window.get("end_utc"),
         "sat_count": summary_cards.get("satellite_count"),
         "qualified_area_pct": summary_cards.get("qualified_area_pct"),
+        "covered_area_pct": summary_cards.get("covered_area_pct"),
+        "coverage_by_visit_pct": summary_cards.get("coverage_by_visit_pct"),
+        "revisit_hours": targets.get("revisit_hours"),
         "area_target_pct": targets.get("area_pct"),
         "operation": plan.get("operation"),
     }

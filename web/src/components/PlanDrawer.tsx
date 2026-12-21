@@ -13,6 +13,7 @@ import type {
   PurchaseRecord,
   ReportInfo,
 } from "../types";
+import { percent, RevisitCoverage } from "./RevisitCoverage";
 import { MapDrawModal } from "./MapDrawModal";
 
 interface Props {
@@ -99,11 +100,6 @@ function ChevronIcon({ open }: { open: boolean }) {
   );
 }
 
-function formatNumber(value: number | null | undefined, digits = 1): string {
-  if (value == null || Number.isNaN(value)) return "—";
-  return value.toFixed(digits);
-}
-
 function formatMoment(value?: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -114,9 +110,14 @@ function formatMoment(value?: string | null): string {
   )}`;
 }
 
+function formatNumber(value: number | null | undefined, digits = 1): string {
+  if (value == null || Number.isNaN(Number(value))) return "—";
+  return Number(value).toFixed(digits);
+}
+
 function formatDuration(minutes: number | null | undefined): string {
   const value = formatNumber(minutes ?? null, 0);
-  if (value === "—") return "—";
+  if (minutes == null || Number.isNaN(Number(minutes))) return "—";
   return Number(minutes) >= 120 ? `${formatNumber(Number(minutes) / 60, 1)} h` : `${value} 分`;
 }
 
@@ -130,7 +131,7 @@ function formatKpi(item: PlanHistoryItem): string {
   const value = item.kpi?.value;
   if (value == null || Number.isNaN(value)) return "—";
   const unit = item.kpi?.unit ?? "";
-  if (unit === "%") return `${value.toFixed(1)}%`;
+  if (unit === "%") return percent(value);
   if (unit === "h") return `${value.toFixed(1)} h`;
   return `${Math.round(value)} ${unit}`.trim();
 }
@@ -782,7 +783,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
         <div className="plan-field">
           <span>评估窗口</span>
           <NumberStepper label="评估窗口" value={evalHours} min={48} max={336} onChange={setEvalHours} />
-          <small className="plan-help">默认 3T = {3 * revisitHours} h；最长 336h（14 天）。面积目标固定 100%。</small>
+          <small className="plan-help">默认 3T = {3 * revisitHours} h；最长 336h（14 天）。</small>
         </div>
       ) : null}
 
@@ -849,7 +850,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
     <div className="plan-step" key="constraints">
       <header className="plan-step-head">
         <h2>载荷与云量</h2>
-        <p>本版只对光学做 100% 承诺；高光谱仍保留在目录与星历里，但不参与本场景选星。</p>
+        <p>本次只使用光学卫星；高光谱仍保留在目录与星历里，但不参与本场景选星。</p>
       </header>
       <div className="plan-grid-2">
         <label className="plan-field">
@@ -879,7 +880,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
         <input type="checkbox" checked={cloud} onChange={(event) => setCloud(event.target.checked)} />
         <span>
           按云量过滤
-          <small>默认关闭。开启后按 AOI 内网格代表点的 Open-Meteo 逐小时 cloud_cover 剔除访问，100% 目标会受天气影响。</small>
+          <small>默认关闭。开启后按 AOI 内网格代表点的 Open-Meteo 逐小时 cloud_cover 剔除访问，覆盖面积可能减少。</small>
         </span>
       </label>
     </div>
@@ -947,7 +948,6 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
     };
     const recommendation = selection.result ?? selection.recommended_result ?? {};
     const ceiling = cards.ceiling_area_pct;
-    const suggestion = value.suggestion;
     const primary = (() => {
       if (task === "task2") {
         return {
@@ -995,55 +995,55 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
     })();
     return (
       <div className="plan-result">
-        <div className={`plan-verdict ${feasible ? "ok" : "warn"}`}>
-          <strong>{feasible ? "目标可行" : "未达标"}</strong>
-          <span>
-            {taskLabel} · {value.optimality ?? "—"} · 窗口 {value.window?.used_horizon_h ?? "—"}h
-            {value.window?.capped_by_horizon ? "（受 336h 上限限制）" : ""} · 候选{" "}
-            {value.candidate_count ?? "—"} 颗
-          </span>
-        </div>
-        <div className="plan-stats">
-          <div>
-            <span>选中卫星</span>
-            <strong>{cards.satellite_count ?? sats.length}</strong>
-          </div>
-          <div>
-            <span>{primary.label}</span>
-            <strong>{primary.value}</strong>
-          </div>
-          <div>
-            <span>评估窗口</span>
-            <strong>{value.window?.used_horizon_h ?? "—"} h</strong>
-          </div>
-          <div>
-            <span>全目录上限</span>
-            <strong>{formatNumber(ceiling)}%</strong>
-          </div>
-        </div>
-
         {task === "task1" ? (
-          !feasible ? (
-            <p className="plan-note">
-              未达标：全目录上限 {formatNumber(ceiling)}%。这不是选星算法偷懒——把全部候选星一起算也只有这个面积。
-            </p>
-          ) : (
-            <p className="plan-note">
-              面积口径：全部 5km 网格代表点都在 {value.targets?.revisit_hours ?? revisitHours} 小时内被重访；MRT 含夜间与窗口首尾空档。
-            </p>
-          )
+          <>
+            <div className="plan-verdict">
+              <strong>选中卫星 {cards.satellite_count ?? sats.length} 颗</strong>
+              <span>
+                {value.optimality === "time_limited" ? "限时求解 · " : ""}
+                窗口 {value.window?.used_horizon_h ?? "—"} h
+              </span>
+            </div>
+            {value.optimality === "feasible_heuristic" && (
+              <p className="plan-note">整数求解器不可用，已采用贪心选星方案，卫星数量可能还能减少。</p>
+            )}
+            <RevisitCoverage coverage_by_visit_pct={cards.coverage_by_visit_pct} />
+            {value.accuracy_note && <p className="plan-note">{value.accuracy_note}</p>}
+          </>
         ) : (
-          <p className="plan-note">
-            任务：{taskLabel}。KPI 口径以报告为准；面积加权 MRT {formatDuration(cards.area_weighted_mrt_minutes)}、ART{" "}
-            {formatDuration(cards.area_weighted_art_minutes)}。
-          </p>
+          <>
+            <div className={`plan-verdict ${feasible ? "ok" : "warn"}`}>
+              <strong>{feasible ? "目标可行" : "未达标"}</strong>
+              <span>
+                {taskLabel} · {value.optimality ?? "—"} · 窗口 {value.window?.used_horizon_h ?? "—"}h
+                {value.window?.capped_by_horizon ? "（受 336h 上限限制）" : ""} · 候选{" "}
+                {value.candidate_count ?? "—"} 颗
+              </span>
+            </div>
+            <div className="plan-stats">
+              <div>
+                <span>选中卫星</span>
+                <strong>{cards.satellite_count ?? sats.length}</strong>
+              </div>
+              <div>
+                <span>{primary.label}</span>
+                <strong>{primary.value}</strong>
+              </div>
+              <div>
+                <span>评估窗口</span>
+                <strong>{value.window?.used_horizon_h ?? "—"} h</strong>
+              </div>
+              <div>
+                <span>全目录上限</span>
+                <strong>{formatNumber(ceiling)}%</strong>
+              </div>
+            </div>
+            <p className="plan-note">
+              任务：{taskLabel}。KPI 口径以报告为准；面积加权 MRT {formatDuration(cards.area_weighted_mrt_minutes)}、ART{" "}
+              {formatDuration(cards.area_weighted_art_minutes)}。
+            </p>
+          </>
         )}
-        {task === "task1" && !feasible && suggestion ? (
-          <p className="plan-note">
-            出路：放宽到 ≤{suggestion.max_resolution_m} m 后，{suggestion.estimated_sats} 颗{" "}
-            {suggestion.source} 可在同窗口做到 100%（{suggestion.basis}）。这只是建议，不会自动切换。
-          </p>
-        ) : null}
         {value.window?.capped_by_horizon ? (
           <p className="plan-note">
             请求窗口 {evalHours}h，实际按 {value.window.used_horizon_h}h 计算。
