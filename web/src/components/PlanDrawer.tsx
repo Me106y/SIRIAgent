@@ -22,10 +22,22 @@ interface Props {
   onAnalyze: (path: string) => void;
 }
 
-const STEPS = ["范围", "重访", "约束", "求解与报告"];
+const STEPS = ["范围", "任务", "约束", "求解与报告"];
 const LEVEL_LABELS: Record<string, string> = {
   city: "市级",
   district: "区县",
+};
+const FIELD_LABELS: Record<string, string> = {
+  revisit_hours: "重访时间",
+  window_hours: "评估窗口",
+  hours: "时间窗",
+  area_target_pct: "面积目标",
+  fallback_area_target_pct: "面积回退",
+  auto_expand: "自动扩窗",
+  mrt_target_minutes: "最长重访",
+  n_budget: "星数",
+  mrt_area_quantile_pct: "面积分位",
+  exact_budget: "精确星数",
 };
 const JOB_KEY = "siri.plan.job";
 const PROGRESS_STAGES = [
@@ -96,6 +108,17 @@ function formatMoment(value?: string | null): string {
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(
     date.getMinutes(),
   )}`;
+}
+
+function formatNumber(value: number | null | undefined, digits = 1): string {
+  if (value == null || Number.isNaN(Number(value))) return "—";
+  return Number(value).toFixed(digits);
+}
+
+function formatDuration(minutes: number | null | undefined): string {
+  const value = formatNumber(minutes ?? null, 0);
+  if (minutes == null || Number.isNaN(Number(minutes))) return "—";
+  return Number(minutes) >= 120 ? `${formatNumber(Number(minutes) / 60, 1)} h` : `${value} 分`;
 }
 
 function formatElapsed(seconds: number | null | undefined): string {
@@ -200,12 +223,25 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
   const [evalHours, setEvalHours] = useState(144);
   const [maxResolution, setMaxResolution] = useState(10);
   const [cloud, setCloud] = useState(false);
+  const [taskKey, setTaskKey] = useState("task1");
+  const [hours, setHours] = useState(72);
+  const [areaTarget, setAreaTarget] = useState(90);
+  const [mrtHours, setMrtHours] = useState(48);
+  const [nBudget, setNBudget] = useState(3);
+  const [quantile, setQuantile] = useState(90);
+  const [autoExpand, setAutoExpand] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [job, setJob] = useState<PlanJob | null>(null);
   const [jobSummary, setJobSummary] = useState<{
     aoi_label: string;
+    task?: string;
+    task_label?: string;
     revisit_hours: number;
     window_hours: number;
+    hours?: number;
+    area_target_pct?: number;
+    mrt_hours?: number;
+    n_budget?: number;
     max_resolution_m: number;
     cloud_filter: boolean;
   } | null>(null);
@@ -237,6 +273,25 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
       ),
     [options, cityCode],
   );
+  const activeTask = useMemo(
+    () => options?.tasks.find((item) => item.operation === taskKey) ?? null,
+    [options, taskKey],
+  );
+
+  const chooseTask = (operation: string) => {
+    setTaskKey(operation);
+    const defaults = options?.tasks.find((item) => item.operation === operation)?.defaults;
+    if (typeof defaults?.hours === "number") setHours(defaults.hours);
+    if (typeof defaults?.area_target_pct === "number") setAreaTarget(defaults.area_target_pct);
+    if (typeof defaults?.mrt_target_minutes === "number") {
+      setMrtHours(Math.round(defaults.mrt_target_minutes / 60));
+    }
+    if (typeof defaults?.n_budget === "number") setNBudget(defaults.n_budget);
+    if (typeof defaults?.mrt_area_quantile_pct === "number") {
+      setQuantile(defaults.mrt_area_quantile_pct);
+    }
+    setAutoExpand(Boolean(defaults?.auto_expand));
+  };
 
   useEffect(() => {
     if (!open || options) return;
@@ -252,6 +307,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
         setDistrictCode("");
         setCloud(Boolean(payload.revisit?.cloud_filter_default));
         setRevisitHours(payload.revisit?.default_hours ?? 48);
+        setTaskKey(payload.tasks[0]?.operation ?? "task1");
       })
       .catch((reason: unknown) => {
         if (alive) setOptionsError(reason instanceof Error ? reason.message : "无法读取规划选项");
@@ -286,8 +342,14 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
       const parsed = JSON.parse(stored) as {
         job_id?: string;
         aoi_label?: string;
+        task?: string;
+        task_label?: string;
         revisit_hours?: number;
         window_hours?: number;
+        hours?: number;
+        area_target_pct?: number;
+        mrt_hours?: number;
+        n_budget?: number;
         max_resolution_m?: number;
         cloud_filter?: boolean;
       };
@@ -296,13 +358,24 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
         setStep(3);
         setJobSummary({
           aoi_label: parsed.aoi_label ?? "—",
+          task: parsed.task ?? "task1",
+          task_label: parsed.task_label ?? "",
           revisit_hours: parsed.revisit_hours ?? 48,
           window_hours: parsed.window_hours ?? Math.min(3 * (parsed.revisit_hours ?? 48), 336),
+          hours: parsed.hours ?? 72,
+          area_target_pct: parsed.area_target_pct ?? 90,
+          mrt_hours: parsed.mrt_hours ?? 48,
+          n_budget: parsed.n_budget ?? 3,
           max_resolution_m: parsed.max_resolution_m ?? 10,
           cloud_filter: Boolean(parsed.cloud_filter),
         });
+        if (parsed.task) setTaskKey(parsed.task);
         setRevisitHours(parsed.revisit_hours ?? 48);
         setEvalHours(parsed.window_hours ?? Math.min(3 * (parsed.revisit_hours ?? 48), 336));
+        setHours(parsed.hours ?? 72);
+        setAreaTarget(parsed.area_target_pct ?? 90);
+        setMrtHours(parsed.mrt_hours ?? 48);
+        setNBudget(parsed.n_budget ?? 3);
         setMaxResolution(parsed.max_resolution_m ?? 10);
         setCloud(Boolean(parsed.cloud_filter));
       }
@@ -407,10 +480,22 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
       return aoiMode === "admin" ? Boolean(effectiveCode) : Boolean(aoiWkt);
     }
     if (index === 1) {
+      if (!startLocal) return false;
+      if (taskKey === "task1") {
+        return (
+          Number.isFinite(revisitHours) && revisitHours >= 48 && revisitHours <= 168 &&
+          Number.isFinite(evalHours) && evalHours >= 48 && evalHours <= 336
+        );
+      }
+      if (taskKey === "task3") {
+        return Number.isFinite(mrtHours) && mrtHours >= 1 && mrtHours <= 336;
+      }
+      if (taskKey === "task4" || taskKey === "task5" || taskKey === "task6") {
+        return Number.isFinite(nBudget) && nBudget >= 1 && nBudget <= 20;
+      }
       return (
-        Boolean(startLocal) &&
-        Number.isFinite(revisitHours) && revisitHours >= 48 && revisitHours <= 168 &&
-        Number.isFinite(evalHours) && evalHours >= 48 && evalHours <= 336
+        Number.isFinite(hours) && hours >= 24 && hours <= 336 &&
+        Number.isFinite(areaTarget) && areaTarget >= 1 && areaTarget <= 100
       );
     }
     return true;
@@ -423,18 +508,48 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
     ? Math.max(0, (Date.now() - new Date(job.created_at).getTime()) / 1000)
     : progress?.elapsed_s ?? null;
 
-  const buildBody = (): PlanCreateBody => ({
-    operation: "revisit",
-    aoi_code: aoiWkt ? null : effectiveCode,
-    aoi_wkt: aoiWkt || null,
-    start_utc: new Date(startLocal).toISOString(),
-    revisit_hours: revisitHours,
-    window_hours: evalHours,
-    sensor_types: ["optical"],
-    max_resolution_m: maxResolution,
-    cloud_filter: cloud,
-    cloud_threshold_pct: 70,
-  });
+  const buildBody = (): PlanCreateBody => {
+    const common = {
+      aoi_code: aoiWkt ? null : effectiveCode,
+      aoi_wkt: aoiWkt || null,
+      start_utc: new Date(startLocal).toISOString(),
+      sensor_types: ["optical"],
+      max_resolution_m: maxResolution,
+      cloud_filter: cloud,
+      cloud_threshold_pct: 70,
+    };
+    if (taskKey === "task1") {
+      return { ...common, operation: "task1", revisit_hours: revisitHours, window_hours: evalHours };
+    }
+    if (taskKey === "task2") {
+      return {
+        ...common,
+        operation: "task2",
+        hours,
+        area_target_pct: areaTarget,
+        fallback_area_target_pct: areaTarget,
+        auto_expand: autoExpand,
+      };
+    }
+    if (taskKey === "task3") {
+      return { ...common, operation: "task3", hours, mrt_target_minutes: mrtHours * 60 };
+    }
+    if (taskKey === "task4") {
+      return { ...common, operation: "task4", hours, n_budget: nBudget, exact_budget: true };
+    }
+    if (taskKey === "task5") {
+      return {
+        ...common,
+        operation: "task5",
+        hours,
+        n_budget: nBudget,
+        area_target_pct: areaTarget,
+        mrt_area_quantile_pct: quantile,
+        exact_budget: true,
+      };
+    }
+    return { ...common, operation: "task6", hours, n_budget: nBudget };
+  };
 
   const solve = async () => {
     setError(null);
@@ -449,8 +564,14 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
       const summary = {
         job_id: created.job_id,
         aoi_label: aoiWkt ? "自定义多边形" : aoi?.name ?? effectiveCode,
+        task: taskKey,
+        task_label: activeTask?.label ?? "",
         revisit_hours: revisitHours,
         window_hours: evalHours,
+        hours,
+        area_target_pct: areaTarget,
+        mrt_hours: mrtHours,
+        n_budget: nBudget,
         max_resolution_m: maxResolution,
         cloud_filter: cloud,
       };
@@ -594,26 +715,37 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
     </div>
   );
 
-  const renderRevisitStep = () => (
-    <div className="plan-step" key="revisit">
+  const renderTaskStep = () => (
+    <div className="plan-step" key="task">
       <header className="plan-step-head">
-        <h2>给定重访时间</h2>
-        <p>重访时间可自行设定，最小 48h；评估窗口由系统派生 W = min(3T, 336h)，最长 14 天。</p>
+        <h2>选择任务并给参数</h2>
+        <p>六个任务共用同一套卫星目录与时间窗；切换任务只改变要填的目标字段和报告 KPI。</p>
       </header>
-      <label className="plan-field">
-        <span>重访时间</span>
-        <NumberStepper
-          label="重访时间"
-          value={revisitHours}
-          min={48}
-          max={168}
-          onChange={(next) => {
-            setRevisitHours(next);
-            setEvalHours(Math.min(3 * next, 336));
-          }}
-        />
-        <small className="plan-help">至少 48h；修改后评估窗口默认取 3T，可再单独调整。</small>
-      </label>
+      <div className="plan-task-list" role="radiogroup" aria-label="选择规划任务">
+        {(options?.tasks ?? []).map((item, index) => {
+          const active = item.operation === taskKey;
+          return (
+            <button
+              key={item.operation}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              className={`plan-task ${active ? "active" : ""}`}
+              onClick={() => chooseTask(item.operation)}
+            >
+              <span className="plan-task-mark">{active ? <CheckIcon /> : String(index + 1)}</span>
+              <span className="plan-task-copy">
+                <strong>{item.label}</strong>
+                <small>{item.description}</small>
+              </span>
+              <span className="plan-task-req">
+                {item.required.map((name) => FIELD_LABELS[name] ?? name).join(" · ")}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="plan-grid-2">
         <label className="plan-field">
           <span>开始时间 <small>北京时间</small></span>
@@ -623,19 +755,94 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
             onChange={(event) => setStartLocal(event.target.value)}
           />
         </label>
+        {taskKey === "task1" ? (
+          <label className="plan-field">
+            <span>重访时间</span>
+            <NumberStepper
+              label="重访时间"
+              value={revisitHours}
+              min={48}
+              max={168}
+              onChange={(next) => {
+                setRevisitHours(next);
+                setEvalHours(Math.min(3 * next, 336));
+              }}
+            />
+            <small className="plan-help">至少 48h；评估窗口默认取 3T，可再单独调整。</small>
+          </label>
+        ) : (
+          <div className="plan-field">
+            <span>时间窗</span>
+            <NumberStepper label="时间窗" value={hours} min={24} max={336} onChange={setHours} />
+            <small className="plan-help">本次求解的评估窗口，24–336h。</small>
+          </div>
+        )}
+      </div>
+
+      {taskKey === "task1" ? (
         <div className="plan-field">
           <span>评估窗口</span>
-          <NumberStepper
-            label="评估窗口"
-            value={evalHours}
-            min={48}
-            max={336}
-            onChange={setEvalHours}
-          />
+          <NumberStepper label="评估窗口" value={evalHours} min={48} max={336} onChange={setEvalHours} />
           <small className="plan-help">默认 3T = {3 * revisitHours} h；最长 336h（14 天）。</small>
         </div>
-      </div>
-      <p className="plan-note">开始时间按本机时区填写，提交时转成 UTC，结果按实际覆盖面积展示。</p>
+      ) : null}
+
+      {taskKey === "task2" ? (
+        <div className="plan-grid-2">
+          <label className="plan-field">
+            <span>面积目标 %</span>
+            <NumberStepper label="面积目标" value={areaTarget} min={1} max={100} onChange={setAreaTarget} />
+            <small className="plan-help">按“至少成像一次”判定，默认 90%。</small>
+          </label>
+          <label className="plan-switch">
+            <input
+              type="checkbox"
+              checked={autoExpand}
+              onChange={(event) => setAutoExpand(event.target.checked)}
+            />
+            <span>
+              自动扩窗
+              <small>先试当前窗口，不达标再按 72h → 168h 扩窗，最多 3 次求解；报告标注实际窗口。</small>
+            </span>
+          </label>
+        </div>
+      ) : null}
+
+      {taskKey === "task3" ? (
+        <div className="plan-field">
+          <span>最长重访上限 <small>小时</small></span>
+          <NumberStepper label="最长重访" value={mrtHours} min={1} max={336} onChange={setMrtHours} />
+          <small className="plan-help">
+            含夜间与窗口首尾空档；提交时换算成分钟（{mrtHours * 60} min）。
+          </small>
+        </div>
+      ) : null}
+
+      {taskKey === "task4" || taskKey === "task5" || taskKey === "task6" ? (
+        <div className="plan-grid-2">
+          <label className="plan-field">
+            <span>星数预算</span>
+            <NumberStepper label="星数预算" value={nBudget} min={1} max={20} onChange={setNBudget} />
+            <small className="plan-help">固定用 N 颗星求解。</small>
+          </label>
+          {taskKey === "task5" ? (
+            <label className="plan-field">
+              <span>面积目标 %</span>
+              <NumberStepper label="面积目标" value={areaTarget} min={1} max={100} onChange={setAreaTarget} />
+              <small className="plan-help">分位 MRT 覆盖的面积目标，默认 90%。</small>
+            </label>
+          ) : null}
+          {taskKey === "task5" ? (
+            <label className="plan-field">
+              <span>面积分位 %</span>
+              <NumberStepper label="面积分位" value={quantile} min={1} max={100} onChange={setQuantile} />
+              <small className="plan-help">默认 90% 面积分位 MRT。</small>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+
+      <p className="plan-note">开始时间按本机时区填写，提交时转成 UTC；AOI、载荷与云量在下一步统一设置。</p>
     </div>
   );
 
@@ -732,17 +939,111 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
   const renderResult = (value: PlanResult) => {
     const cards = value.summary_cards ?? {};
     const sats = value.report_data?.sats ?? [];
+    const feasible = Boolean(value.feasible);
+    const task = value.task ?? taskKey;
+    const taskLabel = value.task_label ?? activeTask?.label ?? "任务";
+    const selection = (value.selection ?? {}) as {
+      result?: Record<string, unknown>;
+      recommended_result?: Record<string, unknown>;
+    };
+    const recommendation = selection.result ?? selection.recommended_result ?? {};
+    const ceiling = cards.ceiling_area_pct;
+    const primary = (() => {
+      if (task === "task2") {
+        return {
+          label: `达标面积（目标 ${value.targets?.area_pct ?? areaTarget}%）`,
+          value: `${formatNumber(cards.qualified_area_pct)}%`,
+        };
+      }
+      if (task === "task3") {
+        return {
+          label: `达标面积（最长重访 ≤ ${value.targets?.revisit_hours ?? mrtHours} h）`,
+          value: `${formatNumber(cards.qualified_area_pct)}%`,
+        };
+      }
+      if (task === "task4") {
+        return {
+          label: "覆盖面积",
+          value: `${formatNumber(cards.covered_area_pct ?? cards.qualified_area_pct)}%`,
+        };
+      }
+      if (task === "task5") {
+        const seconds = Number(recommendation.area_quantile_mrt_s);
+        const hoursValue = Number.isFinite(seconds)
+          ? seconds / 3600
+          : cards.area_weighted_mrt_minutes != null
+            ? cards.area_weighted_mrt_minutes / 60
+            : null;
+        return {
+          label: `${value.targets?.area_pct ?? areaTarget}% 面积分位 MRT`,
+          value: hoursValue == null ? "—" : `${formatNumber(hoursValue)} h`,
+        };
+      }
+      if (task === "task6") {
+        const seconds = Number(recommendation.area_weighted_art_s);
+        return {
+          label: "面积加权 ART",
+          value: Number.isFinite(seconds)
+            ? `${formatNumber(seconds / 3600)} h`
+            : formatDuration(cards.area_weighted_art_minutes),
+        };
+      }
+      return {
+        label: `达标面积（≤${value.targets?.revisit_hours ?? revisitHours} h · 目标 100%）`,
+        value: `${formatNumber(cards.qualified_area_pct)}%`,
+      };
+    })();
     return (
       <div className="plan-result">
-        <div className="plan-verdict">
-          <strong>选中卫星 {cards.satellite_count ?? sats.length} 颗</strong>
-          <span>{value.optimality === "time_limited" ? "限时求解 · " : ""}窗口 {value.window?.used_horizon_h ?? "—"} h</span>
-        </div>
-        {value.optimality === "feasible_heuristic" && (
-          <p className="plan-note">整数求解器不可用，已采用贪心选星方案，卫星数量可能还能减少。</p>
+        {task === "task1" ? (
+          <>
+            <div className="plan-verdict">
+              <strong>选中卫星 {cards.satellite_count ?? sats.length} 颗</strong>
+              <span>
+                {value.optimality === "time_limited" ? "限时求解 · " : ""}
+                窗口 {value.window?.used_horizon_h ?? "—"} h
+              </span>
+            </div>
+            {value.optimality === "feasible_heuristic" && (
+              <p className="plan-note">整数求解器不可用，已采用贪心选星方案，卫星数量可能还能减少。</p>
+            )}
+            <RevisitCoverage coverage_by_visit_pct={cards.coverage_by_visit_pct} />
+            {value.accuracy_note && <p className="plan-note">{value.accuracy_note}</p>}
+          </>
+        ) : (
+          <>
+            <div className={`plan-verdict ${feasible ? "ok" : "warn"}`}>
+              <strong>{feasible ? "目标可行" : "未达标"}</strong>
+              <span>
+                {taskLabel} · {value.optimality ?? "—"} · 窗口 {value.window?.used_horizon_h ?? "—"}h
+                {value.window?.capped_by_horizon ? "（受 336h 上限限制）" : ""} · 候选{" "}
+                {value.candidate_count ?? "—"} 颗
+              </span>
+            </div>
+            <div className="plan-stats">
+              <div>
+                <span>选中卫星</span>
+                <strong>{cards.satellite_count ?? sats.length}</strong>
+              </div>
+              <div>
+                <span>{primary.label}</span>
+                <strong>{primary.value}</strong>
+              </div>
+              <div>
+                <span>评估窗口</span>
+                <strong>{value.window?.used_horizon_h ?? "—"} h</strong>
+              </div>
+              <div>
+                <span>全目录上限</span>
+                <strong>{formatNumber(ceiling)}%</strong>
+              </div>
+            </div>
+            <p className="plan-note">
+              任务：{taskLabel}。KPI 口径以报告为准；面积加权 MRT {formatDuration(cards.area_weighted_mrt_minutes)}、ART{" "}
+              {formatDuration(cards.area_weighted_art_minutes)}。
+            </p>
+          </>
         )}
-        <RevisitCoverage coverage_by_visit_pct={cards.coverage_by_visit_pct} />
-        {value.accuracy_note && <p className="plan-note">{value.accuracy_note}</p>}
         {value.window?.capped_by_horizon ? (
           <p className="plan-note">
             请求窗口 {evalHours}h，实际按 {value.window.used_horizon_h}h 计算。
@@ -787,7 +1088,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
         <div className="plan-report">
           <div>
             <strong>报告</strong>
-            <p>五节：卫星构成 / 访问覆盖 / 推荐计划 / 候选与排除 / 口径与精度。</p>
+            <p>{task === "task1" ? "五节：卫星构成 / 访问覆盖 / 推荐计划 / 候选与排除 / 口径与精度。" : "四节：卫星构成 / 访问覆盖 / 推荐计划 / 口径与精度。"}</p>
           </div>
           <div className="plan-report-actions">
             {report ? (
@@ -819,6 +1120,17 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
     );
   };
 
+  const summaryTask = jobSummary?.task ?? taskKey;
+  const summaryTaskLabel = jobSummary?.task_label ?? activeTask?.label ?? "任务";
+  const summaryParams =
+    summaryTask === "task1"
+      ? `≤ ${jobSummary?.revisit_hours ?? revisitHours} h · 窗口 ${jobSummary?.window_hours ?? evalHours} h`
+      : summaryTask === "task3"
+        ? `最长重访 ≤ ${jobSummary?.mrt_hours ?? mrtHours} h · 窗口 ${jobSummary?.hours ?? hours} h`
+        : summaryTask === "task4" || summaryTask === "task5" || summaryTask === "task6"
+          ? `${jobSummary?.n_budget ?? nBudget} 颗 · 窗口 ${jobSummary?.hours ?? hours} h`
+          : `面积目标 ${jobSummary?.area_target_pct ?? areaTarget}% · 窗口 ${jobSummary?.hours ?? hours} h`;
+
   const renderSolveStep = () => (
     <div className="plan-step" key="solve">
       <header className="plan-step-head">
@@ -832,10 +1144,12 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
           <dd>{jobSummary?.aoi_label ?? (aoiWkt ? "自定义多边形" : aoi?.name ?? effectiveCode)}</dd>
         </div>
         <div>
-          <dt>重访</dt>
-          <dd>
-            ≤ {jobSummary?.revisit_hours ?? revisitHours} h · 窗口 {jobSummary?.window_hours ?? evalHours} h
-          </dd>
+          <dt>任务</dt>
+          <dd>{summaryTaskLabel}</dd>
+        </div>
+        <div>
+          <dt>参数</dt>
+          <dd>{summaryParams}</dd>
         </div>
         <div>
           <dt>约束</dt>
@@ -900,6 +1214,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
         </div>
         <div className="history-card-meta">
           <span className="mono">id {run.run_id}</span>
+          <span>{run.task_label}</span>
           <span>{formatMoment(run.created_at)}</span>
         </div>
         <div className="history-card-window mono">
@@ -926,7 +1241,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
           <div>
             <span className="plan-mark">归档</span>
             <h2>历史结果</h2>
-            <p>一份报告一张卡；旧 task1~task5 的报告也在这里，点开仍是当时的四节报告。</p>
+            <p>一份报告一张卡；六个任务的 run 都在这里，点开可看当时的任务与口径。</p>
           </div>
           <button type="button" className="plan-ghost" onClick={() => setView("wizard")}>
             返回向导
@@ -960,7 +1275,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
     );
   };
 
-  const stepContent = [renderAoiStep, renderRevisitStep, renderConstraintStep, renderSolveStep][step];
+  const stepContent = [renderAoiStep, renderTaskStep, renderConstraintStep, renderSolveStep][step];
 
   return (
     <div
@@ -980,7 +1295,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
           <div className="plan-rail-head">
             <div>
               <span className="plan-mark">成图</span>
-              <h2>区域重访</h2>
+              <h2>成图规划</h2>
             </div>
           </div>
           <ol className="plan-steps">

@@ -72,7 +72,8 @@ git log --oneline -10
 
 ### 成图规划口径
 
-- 区域重访以需求 §11 Q9 为准。T 为 48–168 h 整数，默认 48 h。保留旧报告。
+- 成图有六个任务：`task1` 区域重访（按 §11 Q9）；`task2` 最少星达到覆盖率、`task3` 最少星达到重访、`task4` 给定星数最大化覆盖面积、`task5` 给定星数最小化面积分位 MRT、`task6` 给定星数最小化 ART 沿用历史五任务口径。对外编号 `task1`..`task6`，引擎内部复用 `revisit`/`task1`..`task5`，映射只在 RS-Service `plan_api.py` 的 `ENGINE_OPERATIONS`，两仓不另抄参数表。
+- `task1` 区域重访以需求 §11 Q9 为准。T 为 48–168 h 整数，默认 48 h。保留旧报告。
 - 评估窗口默认 `W = min(3T, 336h)`；用户可用 `window_hours`（48–336）覆盖，此时 `window.window_rule="user"`。未覆盖且 T>112h 时达到 336h 上限（14 天），结果标 `window.capped_by_horizon=true`。禁止自动扩窗。
 - 最长空档含夜间及窗口首尾。网格按裁剪面积加权，次数按独立访问统计。
 - 部分覆盖正常展示，不要求放宽分辨率。
