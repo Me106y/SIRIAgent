@@ -269,6 +269,7 @@ export interface PlanSummaryCards {
   satellite_count?: number;
   qualified_area_pct?: number;
   covered_area_pct?: number;
+  period_coverage_pct?: number[] | null;
   coverage_by_visit_pct?: number[];
   estimate?: boolean;
   city_mean_temporal_coverage_pct?: number;
@@ -515,6 +516,7 @@ export interface FixedPairFile {
 
 export interface PurchaseSummary {
   covered_area_pct?: number | null;
+  period_coverage_pct?: number[] | null;
   coverage_by_visit_pct?: number[] | null;
   revisit_hours?: number | null;
   city?: string | null;

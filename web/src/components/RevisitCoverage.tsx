@@ -1,4 +1,5 @@
 interface Props {
+  period_coverage_pct?: number[] | null;
   coverage_by_visit_pct?: number[] | null;
 }
 
@@ -9,11 +10,13 @@ export function percent(value?: number | null) {
   return value.toFixed(1) + "%";
 }
 
-export function RevisitCoverage({ coverage_by_visit_pct: levels }: Props) {
+export function RevisitCoverage({ coverage_by_visit_pct: levels, period_coverage_pct: periods }: Props) {
   return (
     <section className="revisit-coverage" aria-label="重访次数分布">
       <h4>重访次数分布</h4>
-      <p className="plan-note">首次覆盖后，每次独立访问计一次重访。各档包含更高次数的面积，不能相加；次数按评估窗口 ÷ 重访间隔向下取整封顶，超出部分并入最高档。</p>
+      <p className="plan-note">{periods?.length
+        ? `共 ${periods.length} 个周期，最多重访 ${periods.length - 1} 次。同一网格每周期只计一次，首次覆盖后每多覆盖一个周期计一次重访。`
+        : "首次覆盖后，每次独立访问计一次重访。"}各档包含更高次数的面积，不能相加。</p>
       {levels?.length ? levels.map((pct, index) => (
         <div className="revisit-row" key={index}>
           <span>{index ? `至少重访 ${index} 次` : "至少覆盖 1 次"}</span>
@@ -21,7 +24,7 @@ export function RevisitCoverage({ coverage_by_visit_pct: levels }: Props) {
           <strong>{percent(pct)}</strong>
         </div>
       )) : <p className="plan-note">次数分布 —</p>}
-      {levels?.length === 1 && <p className="plan-note">没有重复访问</p>}
+      {periods?.length ? ((levels?.[1] ?? 0) === 0 && <p className="plan-note">没有跨周期重访</p>) : levels?.length === 1 && <p className="plan-note">没有重复访问</p>}
     </section>
   );
 }

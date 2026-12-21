@@ -2,6 +2,12 @@
 
 SIRIAgent 的用户可见变化。版本规则见 [docs/VERSIONING.md](docs/VERSIONING.md)。
 
+## [2.9.0] - 2026-12-21
+
+### Changed
+
+- 成图抽屉与采购页按固定周期解释 Task1 次数，保留旧报告口径。
+
 ## [2.8.0] - 2026-12-21
 
 ### Changed
