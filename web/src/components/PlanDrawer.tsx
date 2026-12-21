@@ -813,7 +813,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
           <span>最长重访上限 <small>小时</small></span>
           <NumberStepper label="最长重访" value={mrtHours} min={1} max={336} onChange={setMrtHours} />
           <small className="plan-help">
-            含夜间与窗口首尾空档；提交时换算成分钟（{mrtHours * 60} min）。
+            至少 90% 的区域须有两次或更多独立访问，且最长空档不超过 {mrtHours} 小时。重叠或相接的时段合并，空档含夜间和窗口首尾。
           </small>
         </div>
       ) : null}
@@ -957,7 +957,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
       }
       if (task === "task3") {
         return {
-          label: `达标面积（最长重访 ≤ ${value.targets?.revisit_hours ?? mrtHours} h）`,
+          label: `达标面积（${value.targets?.min_visits ? `访问 ≥ ${value.targets.min_visits} 次，` : ""}最长重访 ≤ ${value.targets?.revisit_hours ?? mrtHours} h）`,
           value: `${formatNumber(cards.qualified_area_pct)}%`,
         };
       }
