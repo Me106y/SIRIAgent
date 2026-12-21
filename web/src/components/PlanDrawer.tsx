@@ -783,7 +783,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
         <div className="plan-field">
           <span>评估窗口</span>
           <NumberStepper label="评估窗口" value={evalHours} min={48} max={336} onChange={setEvalHours} />
-          <small className="plan-help">默认 3T = {3 * revisitHours} h；最长 336h（14 天）。</small>
+          <small className="plan-help">默认 3T，最长 336h。每 {revisitHours} 小时为一个周期，末段不足一个周期也保留。同一网格每周期只计一次。</small>
         </div>
       ) : null}
 
@@ -1007,7 +1007,7 @@ export function PlanDrawer({ open, onClose, onAnalyze }: Props) {
             {value.optimality === "feasible_heuristic" && (
               <p className="plan-note">整数求解器不可用，已采用贪心选星方案，卫星数量可能还能减少。</p>
             )}
-            <RevisitCoverage coverage_by_visit_pct={cards.coverage_by_visit_pct} />
+            <RevisitCoverage period_coverage_pct={cards.period_coverage_pct} coverage_by_visit_pct={cards.coverage_by_visit_pct} />
             {value.accuracy_note && <p className="plan-note">{value.accuracy_note}</p>}
           </>
         ) : (
