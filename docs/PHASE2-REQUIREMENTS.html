@@ -3679,7 +3679,7 @@ M5 联调上线（约 0.5 周）
 <tr>
 <td>Q10</td>
 <td>恢复成图六任务入口</td>
-<td>卫星成图恢复任务选择步骤，共六个任务：<code>task1</code> 区域重访（沿用 Q9 口径，不设全区达标线）；<code>task2</code> 最少星达到覆盖率、<code>task3</code> 最少星达到重访、<code>task4</code> 给定星数最大化覆盖面积、<code>task5</code> 给定星数最小化面积分位 MRT、<code>task6</code> 给定星数最小化 ART，沿用历史五任务口径。对外编号 <code>task1</code>..<code>task6</code>，引擎内部复用 <code>revisit</code>/<code>task1</code>..<code>task5</code>；每个任务只显示自己需要的参数，报告与历史列表使用对外编号；旧 <code>operation=revisit</code> 仍兼容并归一为 <code>task1</code>，旧报告可读。</td>
+<td>卫星成图恢复任务选择步骤，共六个任务：<code>task1</code> 区域重访（沿用 Q9 口径，不设全区达标线）；<code>task2</code> 最少星达到覆盖率、<code>task3</code> 最少星达到重访、<code>task4</code> 给定星数最大化覆盖面积、<code>task5</code> 给定星数最小化面积分位 MRT、<code>task6</code> 给定星数最小化 ART，其中 Task3 每格须至少有两次独立访问（重叠或相接时段合并），且含窗口首尾和夜间的最长空档 ≤ T，按裁剪面积加权，默认目标 90%。其他任务口径不变。对外编号 <code>task1</code>..<code>task6</code>，引擎内部复用 <code>revisit</code>/<code>task1</code>..<code>task5</code>；每个任务只显示自己需要的参数，报告与历史列表使用对外编号；旧 <code>operation=revisit</code> 仍兼容并归一为 <code>task1</code>，旧报告可读。</td>
 <td>2026-12-21</td>
 </tr>
 <tr>
@@ -3751,6 +3751,11 @@ M5 联调上线（约 0.5 周）
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-21</td>
+<td>v3.29</td>
+<td>Q10 修正 Task3，将至少两次独立访问纳入选星和达标复核，单次过境不计重访。</td>
+</tr>
 <tr>
 <td>2026-12-21</td>
 <td>v3.28</td>

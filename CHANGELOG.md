@@ -2,6 +2,12 @@
 
 SIRIAgent 的用户可见变化。版本规则见 [docs/VERSIONING.md](docs/VERSIONING.md)。
 
+## [2.8.0] - 2026-12-21
+
+### Changed
+
+- 成图抽屉说明 Task3 的独立访问和最长空档要求，历史结果按原规则展示。
+
 ## [2.7.1] - 2026-12-21
 
 ### Fixed

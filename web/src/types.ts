@@ -333,6 +333,7 @@ export interface PlanResult {
   targets?: {
     temporal_coverage_pct?: number | null;
     area_pct?: number | null;
+    min_visits?: number;
     mrt_minutes?: number | null;
     revisit_hours?: number | null;
   };
